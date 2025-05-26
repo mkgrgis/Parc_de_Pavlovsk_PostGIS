@@ -57,7 +57,7 @@ AS SELECT "∀".osm_id,
    FROM "Павловский парк"."OSM ∀" "∀"
   WHERE "∀".osm_type::text = 'relation'::text AND ("∀".tags ->> 'boundary'::text) = 'protected_area'::text AND ("∀".tags ->> 'ref'::text) IS NOT NULL;
 
-COMMENT ON VIEW "Павловский парк"."Районы ∀" IS 'Традиционно выделяемые парковые районы. Общая граница исключена из выборки.';
+COMMENT ON VIEW "Павловский парк"."Районы" IS 'Традиционно выделяемые парковые районы. Общая граница исключена из выборки.';
 
 CREATE TABLE "Павловский парк"."∀ WikiMap" (
 	r jsonb NOT NULL,
