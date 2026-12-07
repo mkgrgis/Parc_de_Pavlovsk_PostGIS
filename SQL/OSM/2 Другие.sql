@@ -1,15 +1,15 @@
--- "Павловский парк"."ДТС 0" source
+-- "Павловский парк: OSM"."ДТС 0" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."ДТС 0"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."ДТС 0"
 AS SELECT st_union(a.geom) AS geom,
     a.tags ->> 'name'::text AS "Название"
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'highway'::text) IS NOT NULL
   GROUP BY (a.tags ->> 'name'::text);
 
--- "Павловский парк"."ДТС" source
+-- "Павловский парк: OSM"."ДТС" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."ДТС"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."ДТС"
 AS SELECT
         CASE
             WHEN geometrytype("д".geom) = 'POLYGON'::text THEN st_exteriorring("д".geom)
@@ -22,12 +22,12 @@ AS SELECT
             ELSE "д".geom
         END::geography)::numeric, 1) AS l,
     st_asgeojson("д".geom) AS "GeoJSON"
-   FROM "Павловский парк"."ДТС 0" "д"
+   FROM "Павловский парк: OSM"."ДТС 0" "д"
   ORDER BY "д"."Название";
 
--- "Павловский парк"."Дороги" source
+-- "Павловский парк: OSM"."Дороги" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."Дороги"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."Дороги"
 AS SELECT a.osm_id,
     a.osm_type,
     a.geom,
@@ -38,13 +38,13 @@ AS SELECT a.osm_id,
     a.tags ->> 'note'::text AS "заметки",
     a.tags ->> 'description'::text AS "описание",
     a.tags - 'highway'::text - 'surface'::text - 'width'::text - 'note'::text - 'description'::text AS tags
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'highway'::text) IS NOT NULL AND (a.tags ->> 'highway'::text) <> 'street_lamp'::text AND (a.tags ->> 'highway'::text) <> 'steps'::text;
 
 
--- "Павловский парк"."Здания" source
+-- "Павловский парк: OSM"."Здания" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."Здания"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."Здания"
 AS SELECT a.osm_id,
     a.osm_type,
     a.geom,
@@ -55,13 +55,13 @@ AS SELECT a.osm_id,
     a.tags ->> 'note'::text AS "заметки",
     a.tags ->> 'description'::text AS "описание",
     a.tags - 'building'::text - 'name'::text - 'height'::text - 'note'::text - 'description'::text AS tags
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'building'::text) IS NOT NULL;
 
 
--- "Павловский парк"."Лестницы" source
+-- "Павловский парк: OSM"."Лестницы" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."Лестницы"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."Лестницы"
 AS SELECT a.osm_id,
     a.osm_type,
     a.geom,
@@ -72,13 +72,13 @@ AS SELECT a.osm_id,
     a.tags ->> 'note'::text AS "заметки",
     a.tags ->> 'description'::text AS "описание",
     a.tags - 'highway'::text - 'surface'::text - 'width'::text - 'note'::text - 'description'::text AS tags
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'highway'::text) IS NOT NULL AND (a.tags ->> 'highway'::text) = 'steps'::text;
 
 
--- "Павловский парк"."Мосты" source
+-- "Павловский парк: OSM"."Мосты" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."Мосты"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."Мосты"
 AS SELECT a.osm_id,
     a.osm_type,
     a.geom,
@@ -98,13 +98,13 @@ AS SELECT a.osm_id,
     a.tags ->> 'website'::text AS "URL",
     a.tags - 'name'::text - 'note'::text - 'description'::text - 'man_made'::text - 'name:fr'::text - 'ref:okn'::text - 'start_date'::text - 'heritage'::text - 'heritage:website'::text - 'layer'::text - 'architect'::text - 'bridge:structure'::text - 'addr:housenumber'::text - 'addr:street'::text - 'website'::text AS tags,
     a.tags ->> 'layer'::text AS l
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'man_made'::text) = 'bridge'::text;
 
 
--- "Павловский парк"."Посадки" source
+-- "Павловский парк: OSM"."Посадки" source
 
-CREATE OR REPLACE VIEW "Павловский парк"."Посадки"
+CREATE OR REPLACE VIEW "Павловский парк: OSM"."Посадки"
 AS SELECT a.osm_id,
     a.osm_type,
     a.geom,
@@ -123,5 +123,5 @@ AS SELECT a.osm_id,
     a.tags ->> 'note'::text AS "заметки",
     a.tags ->> 'description'::text AS "описание",
     a.tags - 'taxon'::text - 'taxon:ru'::text - 'genus'::text - 'genus:ru'::text - 'source:taxon'::text - 'natural'::text - 'leaf_cycle'::text - 'leaf_type'::text - 'note'::text - 'description'::text AS tags
-   FROM "Павловский парк"."OSM ∀" a
+   FROM "Павловский парк: OSM"."OSM ∀" a
   WHERE (a.tags ->> 'natural'::text) IS NOT NULL AND ((a.tags ->> 'natural'::text) = ANY (ARRAY['wood'::text, 'tree'::text, 'scrub'::text, 'shurb'::text]));
