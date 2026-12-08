@@ -2,6 +2,7 @@ create schema "Павловский парк: PastVu";
 
 -- Скачка всего в окрестностях
 create or replace view "Павловский парк: PastVu"."∀ curl" as
+
 with cr as
 ( select 30.43094982685065 φ₀,
          59.68304684857807 λ₀,
@@ -24,7 +25,7 @@ c as (
        on true
 ),
 url as (
-	select 'https://pastvu.com/api2?method=photo.getByBounds&params=%7B%22z%22:18,%22localWork%22:true,%22isPainting%22:'
+	select 'https://api.pastvu.com/api2?method=photo.getByBounds&params=%7B%22z%22:18,%22localWork%22:true,%22isPainting%22:'
 			|| c.paint || ',%22geometry%22:%7B%22type%22:%22Polygon%22,%22coordinates%22:'
 			|| urlencode(c.q)
 			|| '%7D%7D' url
@@ -52,7 +53,8 @@ select (a."JSON" ->> 'cid'::text)::integer AS cid,
 			((a."JSON" -> 'geo'::text) ->> 0)::double precision),
 			4326
 			) AS "φλ₀",
-	   a."JSON" ->> 'file'::text AS "imgURL",
+	   a."JSON" ->> 'file'::text "img_suff",
+	   'https://img.pastvu.com/a/' || (a."JSON" ->> 'file') "imgURL",
 	   a."JSON" ->> 'title'::text AS title,
 	   a."JSON" ->> 'source'::text AS source
   from json_table a;

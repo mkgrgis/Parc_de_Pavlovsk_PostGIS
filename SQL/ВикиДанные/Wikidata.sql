@@ -60,7 +60,7 @@ select
       'SELECT ?элемент ?типLabel ?тип ?№ WHERE {
   ?элемент wdt:P361* wd:Q2506336;
     p:P361 ?stn.
-  ?stn pq:P1545 ?№.
+  OPTIONAL { ?stn pq:P1545 ?№. }
   ?элемент wdt:P31 ?тип.
     SERVICE wikibase:label { bd:serviceParam wikibase:language "ru". }
 }
@@ -76,11 +76,11 @@ select json_array_elements(j_r) j
 select split_part(j -> 'элемент' ->> 'value', '/', -1)::varchar(64) "Объект Q",
        j -> 'типLabel' ->> 'value' "Тип",
        split_part(j -> 'тип' ->> 'value', '/', -1) "Тип Q",
-       (j -> '№' ->> 'value') "№ в ОКН",
+       (j -> '№' ->> 'value') "№",
        replace(j -> 'элемент' ->> 'value', 'http://', 'https://') "Объект URL",
        j -> 'тип' ->> 'value' "Тип URL"
 from element
-order by "№ в ОКН", "Объект Q";
+order by "№", "Объект Q";
 
 -- drop materialized view "Павловский парк: WikiData"."Элементы ОКН: надобъект";
 create materialized view "Павловский парк: WikiData"."Элементы ОКН: надобъект" as
@@ -92,7 +92,7 @@ select
       'SELECT ?элемент ?элементLabel ?№ ?в_составе ?в_составеLabel WHERE {
   ?элемент (wdt:P361*) wd:Q2506336;
     p:P361 ?stn.
-  ?stn pq:P1545 ?№.
+  OPTIONAL { ?stn pq:P1545 ?№. }
   ?элемент wdt:P361 ?в_составе.
   SERVICE wikibase:label { bd:serviceParam wikibase:language "ru". }
 }
@@ -123,12 +123,13 @@ select
   (http_get(
     'https://query.wikidata.org/sparql?query=' ||
     urlencode(
-      'SELECT ?элемент ?элементLabel ?№ ?картинка ?категория ?в_составе WHERE {
+      'SELECT DISTINCT ?элемент ?элементLabel ?№ ?картинка ?категория ?φλ WHERE {
   ?элемент (wdt:P361*) wd:Q2506336;
     p:P361 ?stn.
-  ?stn pq:P1545 ?№.
+  OPTIONAL { ?stn pq:P1545 ?№. }
   OPTIONAL { ?элемент wdt:P373 ?категория. }
   OPTIONAL { ?элемент wdt:P18 ?картинка. }
+  OPTIONAL { ?элемент wdt:P625 ?φλ. }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "ru". }
 }
 ORDER BY (?№)'
@@ -143,18 +144,13 @@ select json_array_elements(j_r) j
 -- ?элемент ?элементLabel ?№ ?картинка ?категория ?в_составе
 select split_part(j -> 'элемент' ->> 'value', '/', -1)::varchar(64) "Объект Q",
        j -> 'элементLabel' ->> 'value' "Объект",
-       (j -> '№' ->> 'value') "№ в ОКН",
+       (j -> '№' ->> 'value') "№",
        replace(j -> 'элемент' ->> 'value', 'http://', 'https://') "Объект URL",
        replace(j -> 'картинка' ->> 'value', 'http://', 'https://') "Картинка",
-       j -> 'категория' ->> 'value' "Категория"
+       j -> 'категория' ->> 'value' "Категория",
+       (j -> 'φλ' ->> 'value')::geometry "φλ"
 from element
-order by "№ в ОКН", "Объект Q";
-
--- drop view "Павловский парк: WikiData"."Аллеи ОКН" cascade;
-create or replace view "Павловский парк: WikiData"."Аллеи ОКН" as
-select d.*
-  from "Павловский парк: WikiData"."Дорожно-тропиночная сеть" d
- where "№" is not null or "Q полной аллеи" is not null;
+order by "№", "Объект Q";
 
 -- drop materialized view "Павловский парк: WikiData"."Водоёмы" cascade;
 create materialized view "Павловский парк: WikiData"."Водоёмы" as
@@ -163,18 +159,24 @@ select
   (http_get(
     'https://query.wikidata.org/sparql?query=' ||
     urlencode(
-      'SELECT DISTINCT ?элемент ?элементLabel ?№ ?картинка ?категория ?классLabel WHERE {
-  ?элемент (wdt:P361*) wd:Q2506336;
-     p:P361 ?stn.
-  ?элемент wdt:P31 ?класс.
-  ?класс wdt:P279* wd:Q15324.
-  OPTIONAL { ?stn pq:P1545 ?№. }
+      'SELECT DISTINCT ?элемент ?элементLabel ?классLabel ?φλ ?категория ?картинка WHERE {
+  # Рекурсивный поиск объектов, являющихся частью Павловского парка (Q2506336)
+  # Учитывается как прямая связь «часть от» (P361), так и обратная «состоит из» (P527)
+  ?элемент (wdt:P361) wd:Q2506336 .
+
+  # Фильтрация по классу «водоём» (Q15324) и всем его подклассам (пруды, реки, озёра, каналы и т. д.)
+  ?элемент wdt:P31/wdt:P279* wd:Q15324 .
+
+  # Опционально получаем тип водоёма и координаты
+  # OPTIONAL { ?элемент wdt:P31 ?класс . }
+  OPTIONAL { ?элемент wdt:P625 ?φλ . }
   OPTIONAL { ?элемент wdt:P373 ?категория. }
   OPTIONAL { ?элемент wdt:P18 ?картинка. }
-  #?элемент wdt:P361 ?в_составе.
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "ru". }
+
+  # Подгрузка меток на русском, французском и английском языках
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "ru,fr,en". }
 }
-ORDER BY (?№)'
+ORDER BY ?элементLabel'
     ) ||
     '&format=json'
   )).content::json -> 'results' -> 'bindings' j_r
@@ -186,13 +188,13 @@ select json_array_elements(j_r) j
 -- ?элемент ?элементLabel ?№ ?картинка ?категория ?в_составе
 select split_part(j -> 'элемент' ->> 'value', '/', -1)::varchar(64) "Объект Q",
        j -> 'элементLabel' ->> 'value' "Объект",
-       (j -> '№' ->> 'value') "№ в ОКН",
        replace(j -> 'элемент' ->> 'value', 'http://', 'https://') "Объект URL",
        replace(j -> 'картинка' ->> 'value', 'http://', 'https://') "Картинка",
        j -> 'категория' ->> 'value' "Категория",
-       j -> 'класс' ->> 'value' "Класс объекта"
+    --   j -> 'класс' ->> 'value' "Класс объекта",
+       (j -> 'φλ' ->> 'value')::geometry "φλ"
 from element
-order by "№ в ОКН", "Объект Q";
+order by "Объект Q";
 
 refresh materialized view "Павловский парк: WikiData"."Дорожно-тропиночная сеть";
 refresh materialized view "Павловский парк: WikiData"."Элементы ОКН: типы";
