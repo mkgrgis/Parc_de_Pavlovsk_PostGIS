@@ -2,7 +2,6 @@ create schema "Павловский парк: PastVu";
 
 -- Скачка всего в окрестностях
 create or replace view "Павловский парк: PastVu"."∀ curl" as
-
 with cr as
 ( select 30.43094982685065 φ₀,
          59.68304684857807 λ₀,
@@ -73,5 +72,4 @@ select p.*,
   join "Павловский парк: OSM"."Основная граница" "ог"
 	on st_contains("ог".geom, p."φλ₀")
   with data;
-
 -- конец

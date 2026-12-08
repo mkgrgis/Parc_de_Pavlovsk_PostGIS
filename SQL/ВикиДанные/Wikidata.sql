@@ -152,52 +152,7 @@ select split_part(j -> 'элемент' ->> 'value', '/', -1)::varchar(64) "Об
 from element
 order by "№", "Объект Q";
 
--- drop materialized view "Павловский парк: WikiData"."Водоёмы" cascade;
-create materialized view "Павловский парк: WikiData"."Водоёмы" as
-with wikidata_json as (
-select
-  (http_get(
-    'https://query.wikidata.org/sparql?query=' ||
-    urlencode(
-      'SELECT DISTINCT ?элемент ?элементLabel ?классLabel ?φλ ?категория ?картинка WHERE {
-  # Рекурсивный поиск объектов, являющихся частью Павловского парка (Q2506336)
-  # Учитывается как прямая связь «часть от» (P361), так и обратная «состоит из» (P527)
-  ?элемент (wdt:P361) wd:Q2506336 .
-
-  # Фильтрация по классу «водоём» (Q15324) и всем его подклассам (пруды, реки, озёра, каналы и т. д.)
-  ?элемент wdt:P31/wdt:P279* wd:Q15324 .
-
-  # Опционально получаем тип водоёма и координаты
-  # OPTIONAL { ?элемент wdt:P31 ?класс . }
-  OPTIONAL { ?элемент wdt:P625 ?φλ . }
-  OPTIONAL { ?элемент wdt:P373 ?категория. }
-  OPTIONAL { ?элемент wdt:P18 ?картинка. }
-
-  # Подгрузка меток на русском, французском и английском языках
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "ru,fr,en". }
-}
-ORDER BY ?элементLabel'
-    ) ||
-    '&format=json'
-  )).content::json -> 'results' -> 'bindings' j_r
-),
-element as (
-select json_array_elements(j_r) j
-  from wikidata_json
-)
--- ?элемент ?элементLabel ?№ ?картинка ?категория ?в_составе
-select split_part(j -> 'элемент' ->> 'value', '/', -1)::varchar(64) "Объект Q",
-       j -> 'элементLabel' ->> 'value' "Объект",
-       replace(j -> 'элемент' ->> 'value', 'http://', 'https://') "Объект URL",
-       replace(j -> 'картинка' ->> 'value', 'http://', 'https://') "Картинка",
-       j -> 'категория' ->> 'value' "Категория",
-    --   j -> 'класс' ->> 'value' "Класс объекта",
-       (j -> 'φλ' ->> 'value')::geometry "φλ"
-from element
-order by "Объект Q";
-
 refresh materialized view "Павловский парк: WikiData"."Дорожно-тропиночная сеть";
 refresh materialized view "Павловский парк: WikiData"."Элементы ОКН: типы";
 refresh materialized view "Павловский парк: WikiData"."Элементы ОКН: надобъект";
 refresh materialized view "Павловский парк: WikiData"."Элементы ОКН";
-refresh materialized view "Павловский парк: WikiData"."Водоёмы";
