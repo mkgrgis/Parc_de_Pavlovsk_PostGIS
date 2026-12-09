@@ -18,11 +18,7 @@ jobs:
     name: Разворачивание PostgreSQL, загрузка данных
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - name: tar
-        run: |
-          chmod +x ./test/*.sh -v
+      - uses: actions/checkout@v6
 
       - name: Установка PostgreSQL, библиотек для компиляции утилиты, местных стандартов вывода
         run: |
@@ -45,9 +41,9 @@ jobs:
 
       - name: Скачивание артефактов провала для анализа
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
-          name: Diff_schema_${{ env.test_schema }}
+          name: test
           path: |
-            test/
+            .
           retention-days: 3
